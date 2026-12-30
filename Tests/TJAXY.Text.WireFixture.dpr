@@ -13,8 +13,7 @@ uses
 
 const
   UnicodeValue = #$20AC + #$4E2D + #$D83D + #$DE00;
-  XMLUnicodeValue = #$20AC + #$4E2D;
-  CDataValue = '<raw>&amp;' + XMLUnicodeValue + #10 + 'end]]>tail]]>';
+  CDataValue = '<raw>&amp;' + UnicodeValue + #10 + 'end]]>tail]]>';
 
 procedure SaveDocument(ADocument: TTJAXYDocument; const APath: String);
 begin
@@ -37,10 +36,11 @@ begin
   SaveDocument(TJSON.FromString('{"name":"' + UnicodeValue + '"}'), OutputDirectory + 'data.json');
   SaveDocument(TYAML.FromString('name: "' + UnicodeValue + '"', yeYAML), OutputDirectory + 'data.yaml');
   SaveDocument(TTOML.FromString('name = "' + UnicodeValue + '"'), OutputDirectory + 'data.toml');
-  SaveDocument(TXML.FromString('<name>' + XMLUnicodeValue + '</name>'), OutputDirectory + 'data.xml');
+  SaveDocument(TXML.FromString('<name>' + UnicodeValue + '</name>'), OutputDirectory + 'data.xml');
   CDataXML:=TXML.CreateObjectRoot;
   try
     Root:=CDataXML.AsObject.AddObject('root');
+    Root.AddObject('@').Add('label', UnicodeValue);
     Root.AddObject('payload').Add('#cdata', CDataValue);
     Root.AddObject('empty').Add('#cdata', '');
     Parts:=Root.AddObject('mixed').AddArray('#children');

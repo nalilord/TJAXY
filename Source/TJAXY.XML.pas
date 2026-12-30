@@ -189,18 +189,35 @@ begin
   Result:=StringReplace(Result, #13, '&#13;', [rfReplaceAll]);
 end;
 
+function XMLValidCodePoint(ACode: Integer): Boolean;
+begin
+  Result:=(ACode = 9) OR (ACode = 10) OR (ACode = 13) OR
+    ((ACode >= $20) AND (ACode <= $D7FF)) OR
+    ((ACode >= $E000) AND (ACode <= $FFFD)) OR
+    ((ACode >= $10000) AND (ACode <= $10FFFF));
+end;
+
 procedure XMLValidateChars(const AValue: String);
 var
   I: Integer;
   Code: Integer;
 begin
-  for I:=1 to Length(AValue) do
+  I:=1;
+  while I <= Length(AValue) do
   begin
     Code:=Ord(AValue[I]);
-    if NOT ((Code = 9) OR (Code = 10) OR (Code = 13) OR
-      ((Code >= 32) AND (Code <= $D7FF)) OR
-      ((Code >= $E000) AND (Code <= $FFFD))) then
+    if (Code >= $D800) AND (Code <= $DBFF) then
+    begin
+      if I = Length(AValue) then
+        raise EXMLException.Create(SXMLInvalidCharacter);
+      if (Ord(AValue[I + 1]) < $DC00) OR (Ord(AValue[I + 1]) > $DFFF) then
+        raise EXMLException.Create(SXMLInvalidCharacter);
+      Code:=$10000 + ((Code - $D800) shl 10) + (Ord(AValue[I + 1]) - $DC00);
+      Inc(I);
+    end;
+    if NOT XMLValidCodePoint(Code) then
       raise EXMLException.Create(SXMLInvalidCharacter);
+    Inc(I);
   end;
 end;
 
@@ -265,9 +282,16 @@ begin
           raise EXMLException.Create(SXMLInvalidCharacterReference);
         Code:=StrToIntDef(Copy(Entity, 2, MaxInt), -1);
       end;
-      if (Code < 0) OR (Code > $FFFF) then
+      // References name Unicode scalar values, never individual surrogate halves.
+      if NOT XMLValidCodePoint(Code) then
         raise EXMLException.Create(SXMLInvalidCharacterReference);
-      Result:=Result + Char(Code);
+      if Code <= $FFFF then
+        Result:=Result + Char(Code)
+      else
+      begin
+        Dec(Code, $10000);
+        Result:=Result + Char($D800 + (Code shr 10)) + Char($DC00 + (Code AND $3FF));
+      end;
     end
     else
       raise EXMLException.CreateFmt(SXMLUnknownEntity, [Entity]);

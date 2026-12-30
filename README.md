@@ -702,6 +702,10 @@ that consume zero bytes. Set `MaxContainerRecords` before loading to lower it.
 Text stream/file readers validate UTF-8, accept one leading BOM, and reject
 malformed byte sequences and NUL. Writers emit BOM-free UTF-8. Delphi `String`
 overloads use Unicode; unpaired UTF-16 surrogates are rejected when writing.
+XML text, attributes, and CDATA accept valid supplementary Unicode characters,
+including emoji. Decimal and hexadecimal XML character references support
+the full [XML character range](https://www.w3.org/TR/xml/#charsets) through U+10FFFF;
+surrogate code points and malformed UTF-16 pairs are rejected.
 On the tested FPC Linux target, `String` overloads expect UTF-8 in the process
 code page; stream/file loaders validate the bytes explicitly.
 
@@ -741,13 +745,13 @@ raise explicitly. The other codecs have not been validated on FPC.
 | TOML | Quoted/dotted keys, inline tables, nested arrays of tables, multiline strings, decimal/hex/octal/binary integers, floats, booleans, date/time values, comments | Full TOML 1.1 edge-case coverage is not established |
 | JSON / JSON5 | Strict token grammar, escaped strings, signed JSON5 hexadecimal values | No streaming SAX-style interface |
 | Avro | Records, enums, arrays, maps, unions, named references, aliases metadata, primitives/defaults, multi-block reads, canonical form, CRC-64-AVRO fingerprints, date/time/uuid/decimal logical values | No snappy/zstandard; no arbitrary-precision decimal or complete schema-resolution matrix; named references must already be defined |
-| XML | Explicit CDATA read/write, mixed-content ordering, entity decoding, internal DOCTYPE declaration skipping, namespace modes | No DTD validation/entity expansion or processing-instruction round-trip; external entities, non-UTF-8, and supplementary-character/name-range cases are outside the tested conformance slice |
+| XML | Explicit CDATA read/write, supplementary Unicode text/attributes, mixed-content ordering, entity decoding, internal DOCTYPE declaration skipping, namespace modes | No DTD validation/entity expansion or processing-instruction round-trip; external entities, non-UTF-8, and non-ASCII name-range cases are outside the tested conformance slice |
 | YAML | Block/flow syntax, anchors, aliases, merge keys, multi-document read/write | Full YAML 1.2 semantic conformance is not established; empty/comment-only input yields one null document |
 
 The pinned YAML suite passes **402/402 acceptance cases** and **45/45 basic
 semantic cases** on Win32/Win64. The unrestricted run still has **76 semantic
 differences** and **5 empty-stream document-count differences**. The supported
-W3C XML slice passes **288/288**, with 425 cases outside that scope. These are
+W3C XML slice passes **290/290**, with 423 cases outside that scope. These are
 recorded test results, not a claim of full format conformance; see
 [test scope and reproduction instructions](Tests/README.md).
 

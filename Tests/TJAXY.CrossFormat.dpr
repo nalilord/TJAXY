@@ -165,7 +165,7 @@ begin
   try ExpectUTF8Bytes(Parser, 'YAML'); finally Parser.Free; end;
   Parser:=TTOML.FromString('name = "' + UnicodeValue + '"');
   try ExpectUTF8Bytes(Parser, 'TOML'); finally Parser.Free; end;
-  Parser:=TXML.FromString('<name>' + #$20AC + #$4E2D + '</name>');
+  Parser:=TXML.FromString('<name>' + UnicodeValue + '</name>');
   try ExpectUTF8Bytes(Parser, 'XML'); finally Parser.Free; end;
   Parser:=TAvro.CreateFromString('"' + UnicodeValue + '"', '"string"');
   try ExpectUTF8Bytes(Parser, 'Avro JSON'); finally Parser.Free; end;

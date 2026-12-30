@@ -18,6 +18,11 @@ empty/whitespace sections, mixed-content ordering, safe `]]>` splitting,
 file/stream I/O, invalid values, and failed-load cleanup. The Python text
 checker independently validates emitted CDATA with ElementTree and minidom,
 including literal contents and section order.
+Supplementary Unicode regressions cover text, attributes, CDATA, UTF-8 I/O,
+decimal/hexadecimal references, U+10000/U+10FFFF boundaries, and rejection of
+unpaired surrogates or illegal character references. The XML fixtures use the
+same emoji-bearing text as the other codecs; two formerly skipped W3C
+supplementary-character fixtures are enabled.
 
 FPC 3.2.2 Linux x86-64 smoke coverage for Core, JSON, and YAML configuration:
 
@@ -134,7 +139,7 @@ The five document-count differences are empty/comment-only streams, which
 fixtures without an `in.json` expectation or with multiple JSON texts.
 Acceptance success alone does not imply YAML semantic conformance.
 
-The W3C XML 20130923 supported slice currently passes 288 valid/not-well-formed
-cases and skips 425 cases outside the runner's declared scope. Reproduce with
+The W3C XML 20130923 supported slice currently passes 290 valid/not-well-formed
+cases and skips 423 cases outside the runner's declared scope. Reproduce with
 the archive from the W3C URL above, extracted to a Windows-visible directory,
 then run `TJAXY.XML.Conformance.exe <xmlconf-dir> --quiet`.

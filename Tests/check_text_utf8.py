@@ -30,13 +30,13 @@ def main(directory: Path) -> None:
         "Avro JSON": json.loads(read_utf8(directory, "data.avro.json")),
     }
     for name, value in values.items():
-        expected = EXPECTED[:2] if name == "XML" else EXPECTED
-        assert value == expected, f"{name}: {value!r} != {expected!r}"
+        assert value == EXPECTED, f"{name}: {value!r} != {EXPECTED!r}"
         print(f"[PASS] independent {name} UTF-8 reader")
 
     cdata_xml = read_utf8(directory, "data.cdata.xml")
     root = ET.fromstring(cdata_xml)
-    assert root.find("payload").text == "<raw>&amp;€中\nend]]>tail]]>"
+    assert root.get("label") == EXPECTED
+    assert root.find("payload").text == "<raw>&amp;€中😀\nend]]>tail]]>"
     assert "<empty><![CDATA[]]></empty>" in cdata_xml
     with minidom.parseString(cdata_xml) as document:
         payload = document.getElementsByTagName("payload")[0]

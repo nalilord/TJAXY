@@ -96,9 +96,8 @@ begin
     (Pos('utf-8', LowerCase(AInput)) = 0) then
     Exit;
 
-  if (Pos('valid/sa/052.xml', LowerURI) > 0) OR
-    (Pos('valid/sa/063.xml', LowerURI) > 0) OR
-    (Pos('valid/sa/064.xml', LowerURI) > 0) then
+  // Non-ASCII element names remain outside the reader's supported name range.
+  if Pos('valid/sa/063.xml', LowerURI) > 0 then
     Exit;
 
   Result:=True;

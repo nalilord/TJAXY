@@ -453,6 +453,94 @@ begin
   end;
 end;
 
+procedure TestSupplementaryCharacters;
+const
+  Emoji = #$D83D + #$DE00;
+  Characters = #$D800 + #$DC00 + Emoji + #$DBFF + #$DFFF;
+var
+  XML, Parsed: TXML;
+  Root: TTJAXYObject;
+  Parts: TTJAXYArray;
+  Text: String;
+begin
+  XML:=TXML.CreateObjectRoot;
+  Parsed:=TXML.Create;
+  try
+    Root:=XML.AsObject.AddObject('root');
+    Root.AddObject('@').Add('label', Characters);
+    Root.Add('text', Characters);
+    Root.AddObject('raw').Add('#cdata', Characters);
+    Parts:=Root.AddObject('mixed').AddArray('#children');
+    Parts.AddObject.Add('#text', Emoji);
+    Parts.AddObject.Add('child', Characters);
+    Parts.AddObject.Add('#cdata', Emoji);
+    Text:=XML.WriteToString(xwmCondensed);
+    Parsed.ReadFromString(Text);
+    Root:=Parsed.AsObject['root'].AsObject;
+    Expect(Root['@'].AsObject['label'].AsString = Characters,
+      'supplementary Unicode survives XML attribute read/write');
+    Expect(Root['text'].AsString = Characters,
+      'XML text accepts surrogate pairs from U+10000 through U+10FFFF');
+    Expect(Root['raw'].AsObject['#cdata'].AsString = Characters,
+      'CDATA accepts supplementary Unicode without altering its value');
+    Expect(Parsed.WriteToString(xwmCondensed) = Text,
+      'supplementary Unicode retains mixed text and CDATA order');
+    Parsed.CDataMode:=xcdText;
+    Parsed.ReadFromString('<root><![CDATA[' + Emoji + ']]></root>');
+    Expect(Parsed.AsObject['root'].AsString = Emoji, 'CDATA text mode accepts emoji');
+    Parsed.ReadFromString('<root>&#x10000;&#128512;&#x10FFFF;</root>');
+    Expect(Parsed.AsObject['root'].AsString = Characters,
+      'decimal and hexadecimal supplementary character references decode to surrogate pairs');
+    Parsed.ReadFromString('<root label="&#x1F600;"/>');
+    Expect(Parsed.AsObject['root'].AsObject['@'].AsObject['label'].AsString = Emoji,
+      'supplementary character references work in attributes');
+    Parsed.ReadFromString('<root><!--' + Emoji + '--><?note ' + Emoji + '?></root>');
+    Expect(Parsed.AsObject['root'].AsString = '', 'comments and processing instructions accept valid surrogate pairs');
+  finally
+    Parsed.Free;
+    XML.Free;
+  end;
+end;
+
+procedure TestInvalidUnicodeCharacters;
+const
+  InvalidText: array[0..7] of String = (
+    #$D800, #$DC00, #$D800 + 'x', #$DC00 + #$D800,
+    #$D800 + #$D801, #$DC00 + #$DC01, #$FFFE, #$FFFF);
+var
+  XML: TXML;
+  Root, Attrs: TTJAXYObject;
+  I: Integer;
+begin
+  XML:=TXML.CreateObjectRoot;
+  try
+    Root:=XML.AsObject.AddObject('root');
+    Attrs:=Root.AddObject('@');
+    for I:=Low(InvalidText) to High(InvalidText) do
+    begin
+      Root.Add('#text', InvalidText[I]);
+      ExpectWriteFails(XML, 'XML text rejects malformed UTF-16 or forbidden BMP characters');
+      Root.Delete('#text');
+      Root.Add('#cdata', InvalidText[I]);
+      ExpectWriteFails(XML, 'CDATA rejects malformed UTF-16 or forbidden BMP characters');
+      Root.Delete('#cdata');
+      Attrs.Add('label', InvalidText[I]);
+      ExpectWriteFails(XML, 'attributes reject malformed UTF-16 or forbidden BMP characters');
+      Attrs.Delete('label');
+    end;
+  finally
+    XML.Free;
+  end;
+  ExpectFails('<root>&#xD800;</root>', 'a high surrogate is not a valid numeric character reference');
+  ExpectFails('<root>&#xDC00;</root>', 'a low surrogate is not a valid numeric character reference');
+  ExpectFails('<root>&#xD83D;&#xDE00;</root>', 'two surrogate references cannot masquerade as one scalar reference');
+  ExpectFails('<root>&#x110000;</root>', 'character references above U+10FFFF are rejected');
+  ExpectFails('<root>&#1114112;</root>', 'decimal character references above U+10FFFF are rejected');
+  ExpectFails('<root>&#0;</root>', 'NUL character references remain invalid');
+  ExpectFails('<root>&#xFFFE;</root>', 'forbidden BMP character references remain invalid');
+  ExpectFails('<root>&#xFFFF;</root>', 'U+FFFF character references remain invalid');
+end;
+
 begin
   ReportMemoryLeaksOnShutdown:=True;
   try
@@ -465,6 +553,8 @@ begin
     TestCDataTextMode;
     TestCDataWritingAndIO;
     TestCDataFailures;
+    TestSupplementaryCharacters;
+    TestInvalidUnicodeCharacters;
     TestFailures;
   except
     on E: Exception do
